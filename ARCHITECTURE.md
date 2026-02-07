@@ -60,6 +60,42 @@ The overlay uses a `setTimeout`-based loop rather than `setInterval`:
 - `setTimeout` prevents drift — each new timeout is set after the current word renders
 - State: `playing` / `paused`. Skip forward/back always pauses first.
 
+## Development Approach
+
+### TDD with Tiered Testing
+
+The project follows Test-Driven Development where it provides high value, and uses spikes where TDD would create more friction than benefit.
+
+**Tiered testing strategy:**
+
+| Tier | What | Tool | Approach |
+|------|------|------|----------|
+| Unit tests | `rsvp-engine.js` — all 5 functions | vitest (Node) | Strict TDD: tests first |
+| Unit tests | `rsvp-ui.js` — state machine, calculations | vitest + happy-dom | TDD for logic; spike for DOM |
+| Integration | Message flow with mocked Chrome APIs | vitest with mocks | Written after modules exist |
+| E2E | Full extension in Chrome | Manual checklist | Automated e2e is a separate project |
+
+**Why not Puppeteer/Playwright e2e in this project:**
+- Closed Shadow DOM blocks external element queries — would need test hooks that weaken isolation
+- Context menu testing has poor Puppeteer support — requires CDP workarounds
+- MV3 service workers need headful mode — fragile in CI
+- The test infrastructure would take longer to build than the extension itself
+- A reusable Chrome extension e2e test kit is planned as a separate project
+
+**Why vitest:**
+- Zero-config for simple projects
+- Native ESM support
+- Fast (Vite-powered)
+- `happy-dom` integration for lightweight DOM testing without a full browser
+- Compatible with the project's "no heavy tooling" philosophy — it's a single dev dependency
+
+### Clean Code & SOLID
+
+The codebase follows SOLID principles adapted for a small vanilla JS project:
+- **S**: Each file has one responsibility (engine=logic, UI=rendering, content=wiring, background=triggers)
+- **O**: Delay multiplier rules are data-driven so new rules can be added without modifying calculation logic
+- **D**: UI depends on the RSVPEngine *contract* (documented in CLAUDE.md), not its implementation
+
 ## Decision Log
 
 | Date | Decision | Rationale |
@@ -69,6 +105,10 @@ The overlay uses a `setTimeout`-based loop rather than `setInterval`:
 | Day 1 | Three-column layout for word display | Pins ORP to center regardless of word length |
 | Day 1 | setTimeout loop (not setInterval) | Supports variable per-word timing |
 | Day 1 | Store WPM in chrome.storage.local | Simple persistence, no sync needed for single setting |
+| Day 1 | TDD for engine, tiered testing for rest | Pure logic has best ROI for TDD; DOM/extension API testing has diminishing returns |
+| Day 1 | vitest (not Jest) for test runner | Zero-config, fast, native ESM, lightweight |
+| Day 1 | No e2e automation in this project | Closed Shadow DOM + extension APIs make it a separate infrastructure project |
+| Day 1 | Separate e2e test kit project planned | Reusable across multiple Chrome extensions (this project + Vimium C fork) |
 
 ---
 
