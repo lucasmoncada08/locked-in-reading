@@ -1,0 +1,75 @@
+# Locked In Reading — Architecture & Design Decisions
+
+> This document captures key architectural decisions, trade-offs, and rationale.
+> Maintained by the Reviewer agent. Updated as the project evolves.
+
+## What This Extension Does
+
+Locked In Reading is a Chrome extension for **RSVP (Rapid Serial Visual Presentation)** reading. Users select text on any webpage, trigger the extension, and read the text one word at a time in a centered overlay. The key innovation is **ORP (Optimal Recognition Point)** highlighting — each word's optimal fixation character is highlighted in red and pinned to the exact center of the display, eliminating saccadic eye movement.
+
+## Why These Technologies
+
+### Vanilla JS/CSS (No Frameworks)
+- Chrome extensions load files directly — no build step means faster development and simpler debugging
+- The extension is small enough (~5 files) that a framework would add unnecessary weight
+- Shadow DOM provides the component isolation that frameworks typically offer
+
+### Shadow DOM (Closed)
+- **Problem**: The overlay renders on arbitrary web pages with arbitrary CSS. Without isolation, host page styles bleed into the overlay (e.g., `* { box-sizing: border-box }`, custom font overrides, aggressive resets).
+- **Solution**: Closed Shadow DOM creates a style boundary. No CSS leaks in or out.
+- **Trade-off**: Closed mode means the host page can't inspect or style the overlay. This is intentional — we want full isolation.
+
+### Globals Pattern (`window.RSVPEngine`, `window.RSVPUI`)
+- **Problem**: Manifest V3 content scripts don't support `import`/`export` between files. Each file in `content_scripts.js` runs in the same context but can't use ES modules.
+- **Solution**: Each module attaches itself to `window`. The manifest `js` array controls load order: engine first, then UI, then content.js (the orchestrator).
+- **Alternative considered**: Bundling with a build tool. Rejected because it adds complexity for a small project.
+
+### chrome.storage.local (Not sync)
+- `storage.local` is simpler and doesn't require the `storage` permission to sync across devices
+- WPM preference is the only persisted setting — not worth the complexity of sync
+
+## Key Design Decisions
+
+### ORP Calculation
+The ORP index determines which character in a word the eye should fixate on. Based on research into optimal fixation points:
+- Very short words (1-3 chars): fixate on the first character (index 0)
+- Short words (4-5 chars): fixate on the second character (index 1)
+- Medium words (6-9 chars): fixate on the third character (index 2)
+- Long words (10+ chars): fixate on the fourth character (index 3)
+
+Leading punctuation (quotes, brackets, etc.) shifts the index forward so the fixation lands on an actual letter.
+
+### Three-Column Word Display
+The ORP letter must stay pinned to the exact center of the display regardless of word length. This is achieved with a three-column flexbox:
+- Left column (fixed width, right-aligned): characters before ORP
+- Center column (fixed position): the ORP character in red
+- Right column (fixed width, left-aligned): characters after ORP
+
+This means the user's eye never moves — only the content around the fixation point changes.
+
+### Word Timing / Delay Multipliers
+Not all words should display for the same duration:
+- **Sentence endings** (.!?) get 1.5x base delay — gives the brain time to process a complete thought
+- **Clause boundaries** (,;:) get 1.2x — natural pause points
+- **Long words** (8+ chars) get 1.2x — more visual information to process
+- Long word bonus stacks with punctuation bonus (e.g., a long word ending a sentence gets 1.5x * 1.2x = 1.8x)
+
+### Playback State Machine
+The overlay uses a `setTimeout`-based loop rather than `setInterval`:
+- Each word can have a different delay (punctuation-aware timing)
+- `setTimeout` prevents drift — each new timeout is set after the current word renders
+- State: `playing` / `paused`. Skip forward/back always pauses first.
+
+## Decision Log
+
+| Date | Decision | Rationale |
+|------|----------|-----------|
+| Day 1 | Use Shadow DOM (closed) for overlay | Full style isolation from host pages |
+| Day 1 | Use globals pattern instead of ES modules | MV3 content scripts don't support inter-file imports |
+| Day 1 | Three-column layout for word display | Pins ORP to center regardless of word length |
+| Day 1 | setTimeout loop (not setInterval) | Supports variable per-word timing |
+| Day 1 | Store WPM in chrome.storage.local | Simple persistence, no sync needed for single setting |
+
+---
+
+*This document should be updated whenever a significant design decision is made or changed.*
