@@ -60,6 +60,18 @@ The overlay uses a `setTimeout`-based loop rather than `setInterval`:
 - `setTimeout` prevents drift — each new timeout is set after the current word renders
 - State: `playing` / `paused`. Skip forward/back always pauses first.
 
+### PlaybackState Factory Pattern
+The UI logic is separated from DOM rendering using a `createPlaybackState(words, settings)` factory function. This returns a closure-based state object with methods like `togglePlayPause()`, `nextWord()`, `prevWord()`, `increaseWPM()`, `seekTo()`, etc. The factory is pure logic with no DOM dependencies, making it fully testable with vitest in a Node/happy-dom environment. The factory is exported as `window._createPlaybackState` for test access.
+
+### Embedded CSS (No Separate CSS File)
+The overlay styles are embedded directly in `rsvp-ui.js` via a `getEmbeddedCSS()` function rather than loaded from a separate CSS file. This avoids the complexity of fetching a CSS file into a closed Shadow DOM (which would require `chrome.runtime.getURL()` + `fetch()` or a `<link>` tag that may not resolve correctly in all contexts). The trade-off is that CSS lives inside a JS string, but since the styles are tightly coupled to the Shadow DOM structure and unlikely to change independently, this is acceptable.
+
+### ORP Brackets as Data-Driven Array
+The ORP index calculation uses a sorted array of `{ maxLength, index }` brackets (`ORP_BRACKETS`) rather than an if/else chain. This follows the Open/Closed principle — new word-length brackets can be added by inserting an entry into the array without modifying the loop logic in `getORPIndex()`.
+
+### Punctuation Detection with Unicode-Aware Regex
+The engine uses `\p{L}` and `\p{N}` Unicode property escapes to identify leading/trailing punctuation. This ensures correct behavior with non-ASCII text (accented characters, CJK, etc.) rather than relying on ASCII-only character classes.
+
 ## Development Approach
 
 ### TDD with Tiered Testing
@@ -109,6 +121,11 @@ The codebase follows SOLID principles adapted for a small vanilla JS project:
 | Day 1 | vitest (not Jest) for test runner | Zero-config, fast, native ESM, lightweight |
 | Day 1 | No e2e automation in this project | Closed Shadow DOM + extension APIs make it a separate infrastructure project |
 | Day 1 | Separate e2e test kit project planned | Reusable across multiple Chrome extensions (this project + Vimium C fork) |
+| Day 2 | PlaybackState factory pattern for UI logic | Separates testable state logic from DOM rendering; enables TDD for playback behavior |
+| Day 2 | Embed CSS in JS via `getEmbeddedCSS()` | Avoids fetch/link complexity in closed Shadow DOM; removed separate `rsvp-ui.css` file |
+| Day 2 | ORP brackets as data-driven array | Follows Open/Closed principle; new length brackets added without modifying loop logic |
+| Day 2 | Unicode-aware punctuation regex (`\p{L}`, `\p{N}`) | Correct ORP calculation for non-ASCII text (accented chars, CJK, etc.) |
+| Day 2 | Export `_createPlaybackState` for testing | Enables unit testing of UI state machine without DOM; underscore signals internal use |
 
 ---
 

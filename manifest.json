@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Locked In Reading",
+  "version": "1.0.0",
+  "description": "Speed read selected text using RSVP with ORP highlighting",
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "src/rsvp-engine.js",
+        "src/rsvp-ui.js",
+        "src/content.js"
+      ]
+    }
+  ],
+  "commands": {
+    "toggle-rsvp": {
+      "suggested_key": {
+        "default": "Alt+R"
+      },
+      "description": "Read selected text with Locked In Reading"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

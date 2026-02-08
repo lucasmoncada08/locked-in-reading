@@ -1,0 +1,14 @@
+{
+  "name": "locked-in-reading",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension for RSVP speed reading with ORP highlighting",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0",
+    "happy-dom": "^17.0.0"
+  }
+}
