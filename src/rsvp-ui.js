@@ -92,9 +92,51 @@
 
       getWord(index) {
         return words[index];
+      },
+
+      /**
+       * Jump to the start of the next sentence. Pauses playback.
+       * Scans forward for a word ending with sentence punctuation (.!?),
+       * then positions at the word after it. If none found, goes to last word.
+       */
+      nextSentence() {
+        playing = false;
+        for (let i = currentIndex; i < words.length; i++) {
+          if (SENTENCE_END_RE.test(words[i]) && i + 1 < words.length) {
+            currentIndex = i + 1;
+            return;
+          }
+        }
+        currentIndex = words.length - 1;
+      },
+
+      /**
+       * Jump to the start of the current or previous sentence. Pauses playback.
+       * Scans backward to find the sentence boundary, then positions at the
+       * first word of that sentence.
+       */
+      prevSentence() {
+        playing = false;
+        // Find the sentence-end just before our current sentence started
+        // First, scan back to find the sentence-end that starts our current sentence
+        let i = currentIndex - 1;
+        // Skip to before the current sentence's start boundary
+        while (i >= 0 && !SENTENCE_END_RE.test(words[i])) {
+          i--;
+        }
+        // i is now at the sentence-end that begins our current sentence (or -1)
+        // Scan further back to find the previous sentence-end
+        i--;
+        while (i >= 0 && !SENTENCE_END_RE.test(words[i])) {
+          i--;
+        }
+        // Position at the word after that sentence-end, or at 0
+        currentIndex = clampIndex(i + 1);
       }
     };
   }
+
+  const SENTENCE_END_RE = /[.!?]$/;
 
   // --- DOM / Shadow DOM rendering (spike — not TDD'd) ---
 
@@ -106,13 +148,19 @@
 
   // DOM element references within the shadow root
   let wordBeforeEl = null;
+  let flankerPrevEl = null;
+  let beforeTextEl = null;
   let wordOrpEl = null;
   let wordAfterEl = null;
+  let afterTextEl = null;
+  let flankerNextEl = null;
   let playPauseBtn = null;
   let wpmDisplay = null;
   let timeDisplay = null;
   let progressFill = null;
   let progressBar = null;
+  let keyIndicatorEl = null;
+  let keyIndicatorTimer = null;
 
   function renderCurrentWord() {
     if (!playbackState || !wordBeforeEl) return;
@@ -121,9 +169,13 @@
     const word = playbackState.getWord(index);
     const parts = window.RSVPEngine.splitWord(word);
 
-    wordBeforeEl.textContent = parts.before;
+    const prevWord = playbackState.getWord(index - 1);
+    const nextWord = playbackState.getWord(index + 1);
+    flankerPrevEl.textContent = prevWord || '';
+    beforeTextEl.textContent = (prevWord ? ' ' : '') + parts.before;
     wordOrpEl.textContent = parts.orp;
-    wordAfterEl.textContent = parts.after;
+    afterTextEl.textContent = parts.after + (nextWord ? ' ' : '');
+    flankerNextEl.textContent = nextWord || '';
 
     const progress = playbackState.getProgress();
     progressFill.style.width = progress + '%';
@@ -215,6 +267,28 @@
     }
   }
 
+  function handleNextSentence() {
+    playbackState.nextSentence();
+    stopPlayback();
+  }
+
+  function handlePrevSentence() {
+    playbackState.prevSentence();
+    stopPlayback();
+  }
+
+  const KEY_INDICATOR_DURATION_MS = 400;
+
+  function showKeyIndicator(text) {
+    if (!keyIndicatorEl) return;
+    clearTimeout(keyIndicatorTimer);
+    keyIndicatorEl.textContent = text;
+    keyIndicatorEl.classList.add('rsvp-key-indicator-visible');
+    keyIndicatorTimer = setTimeout(() => {
+      keyIndicatorEl.classList.remove('rsvp-key-indicator-visible');
+    }, KEY_INDICATOR_DURATION_MS);
+  }
+
   function handleProgressClick(event) {
     const rect = progressBar.getBoundingClientRect();
     const fraction = (event.clientX - rect.left) / rect.width;
@@ -252,11 +326,25 @@
     wordBeforeEl = document.createElement('span');
     wordBeforeEl.className = 'rsvp-word-before';
 
+    flankerPrevEl = document.createElement('span');
+    flankerPrevEl.className = 'rsvp-flanker-prev';
+    beforeTextEl = document.createElement('span');
+    beforeTextEl.className = 'rsvp-before-text';
+    wordBeforeEl.appendChild(flankerPrevEl);
+    wordBeforeEl.appendChild(beforeTextEl);
+
     wordOrpEl = document.createElement('span');
     wordOrpEl.className = 'rsvp-word-orp';
 
     wordAfterEl = document.createElement('span');
     wordAfterEl.className = 'rsvp-word-after';
+
+    afterTextEl = document.createElement('span');
+    afterTextEl.className = 'rsvp-after-text';
+    flankerNextEl = document.createElement('span');
+    flankerNextEl.className = 'rsvp-flanker-next';
+    wordAfterEl.appendChild(afterTextEl);
+    wordAfterEl.appendChild(flankerNextEl);
 
     wordDisplay.appendChild(wordBeforeEl);
     wordDisplay.appendChild(wordOrpEl);
@@ -320,9 +408,14 @@
     progressFill.className = 'rsvp-progress-fill';
     progressBar.appendChild(progressFill);
 
+    // Key action indicator
+    keyIndicatorEl = document.createElement('span');
+    keyIndicatorEl.className = 'rsvp-key-indicator';
+
     // Assemble modal
     modal.appendChild(focusLine);
     modal.appendChild(wordDisplay);
+    modal.appendChild(keyIndicatorEl);
     modal.appendChild(controls);
     modal.appendChild(progressBar);
     backdrop.appendChild(modal);
@@ -343,18 +436,34 @@
         case 'ArrowLeft':
           event.preventDefault();
           handlePrevWord();
+          showKeyIndicator('\u2190');
           break;
         case 'ArrowRight':
           event.preventDefault();
           handleNextWord();
+          showKeyIndicator('\u2192');
           break;
         case 'ArrowUp':
           event.preventDefault();
           handleIncreaseWPM();
+          showKeyIndicator('\u25B2 WPM');
           break;
         case 'ArrowDown':
           event.preventDefault();
           handleDecreaseWPM();
+          showKeyIndicator('\u25BC WPM');
+          break;
+        case 'j':
+          if (!event.altKey) break;
+          event.preventDefault();
+          handlePrevSentence();
+          showKeyIndicator('\u23EE Sentence');
+          break;
+        case 'k':
+          if (!event.altKey) break;
+          event.preventDefault();
+          handleNextSentence();
+          showKeyIndicator('\u23ED Sentence');
           break;
         case 'Escape':
           event.preventDefault();
@@ -416,24 +525,53 @@
       }
 
       .rsvp-word-before {
-        text-align: right;
+        display: flex;
+        justify-content: flex-end;
         width: 280px;
-        color: #ffffff;
+        min-width: 0;
         overflow: hidden;
       }
 
+      .rsvp-flanker-prev {
+        flex: 0 1 auto;
+        overflow: hidden;
+        white-space: pre;
+        color: #555;
+        text-align: right;
+      }
+
+      .rsvp-before-text {
+        flex: 0 0 auto;
+        white-space: pre;
+        color: #ffffff;
+      }
+
       .rsvp-word-orp {
+        flex: 0 0 auto;
         color: #E74C3C;
         font-weight: bold;
-        width: auto;
         text-align: center;
       }
 
       .rsvp-word-after {
-        text-align: left;
+        display: flex;
+        justify-content: flex-start;
         width: 280px;
-        color: #ffffff;
+        min-width: 0;
         overflow: hidden;
+      }
+
+      .rsvp-after-text {
+        flex: 0 0 auto;
+        white-space: pre;
+        color: #ffffff;
+      }
+
+      .rsvp-flanker-next {
+        flex: 0 1 auto;
+        overflow: hidden;
+        white-space: pre;
+        color: #555;
       }
 
       .rsvp-controls {
@@ -479,6 +617,22 @@
         font-size: 14px;
         min-width: 50px;
         text-align: center;
+      }
+
+      .rsvp-key-indicator {
+        display: block;
+        text-align: center;
+        font-size: 14px;
+        color: #a0a0a0;
+        height: 20px;
+        line-height: 20px;
+        margin-bottom: 8px;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+
+      .rsvp-key-indicator-visible {
+        opacity: 1;
       }
 
       .rsvp-progress-bar {
@@ -539,17 +693,25 @@
       hostElement.parentNode.removeChild(hostElement);
     }
 
+    clearTimeout(keyIndicatorTimer);
+    keyIndicatorTimer = null;
+
     hostElement = null;
     shadowRoot = null;
     playbackState = null;
     wordBeforeEl = null;
+    flankerPrevEl = null;
+    beforeTextEl = null;
     wordOrpEl = null;
     wordAfterEl = null;
+    afterTextEl = null;
+    flankerNextEl = null;
     playPauseBtn = null;
     wpmDisplay = null;
     timeDisplay = null;
     progressFill = null;
     progressBar = null;
+    keyIndicatorEl = null;
   }
 
   /**

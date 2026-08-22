@@ -126,7 +126,12 @@ The codebase follows SOLID principles adapted for a small vanilla JS project:
 | Day 2 | ORP brackets as data-driven array | Follows Open/Closed principle; new length brackets added without modifying loop logic |
 | Day 2 | Unicode-aware punctuation regex (`\p{L}`, `\p{N}`) | Correct ORP calculation for non-ASCII text (accented chars, CJK, etc.) |
 | Day 2 | Export `_createPlaybackState` for testing | Enables unit testing of UI state machine without DOM; underscore signals internal use |
+| Day 3 | Flanker words as inner flex children of before/after | Focus word text gets `flex-shrink: 0` (never clipped), flanker gets `flex-shrink: 1` (clips gracefully when space is tight) |
+| Day 3 | Sentence navigation with Alt+j/k | Avoids conflict with vim extensions; scans for `.!?` word endings to find sentence boundaries |
+| Day 3 | Key action indicator with CSS opacity transition | Low-cost visual feedback for arrow/sentence keys; 400ms fade avoids distraction during fast reading |
 
 ---
+
+*See [docs/E2E_TESTING.md](E2E_TESTING.md) for the e2e testing strategy, known visual bugs, and recommended tooling.*
 
 *This document should be updated whenever a significant design decision is made or changed.*

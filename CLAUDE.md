@@ -58,7 +58,10 @@ Write code that is readable, maintainable, and follows SOLID where applicable:
 ```
 locked-in-reading/
 ├── CLAUDE.md                 # THIS FILE — shared context for all agents
-├── ARCHITECTURE.md           # High-level design decisions and rationale
+├── docs/
+│   ├── ARCHITECTURE.md       # High-level design decisions and rationale
+│   ├── E2E_TESTING.md        # E2E testing strategy, known visual bugs, tooling
+│   └── TEAM_PROMPT.md        # Agent team launch prompt and setup instructions
 ├── manifest.json             # Chrome Extension Manifest V3
 ├── package.json              # Dev dependencies (vitest) — NOT shipped with extension
 ├── icons/
@@ -86,7 +89,7 @@ locked-in-reading/
 | `src/rsvp-ui.js`, `src/rsvp-ui.css`, `tests/rsvp-ui-logic.test.js` | **UI** teammate | Shadow DOM overlay + state machine tests (TDD) |
 | `manifest.json`, `src/background.js`, `src/content.js`, `icons/*`, `tests/integration.test.js` | **Integration** teammate | Wiring, manifest, service worker, integration tests |
 | `package.json`, `vitest.config.js` | **Integration** teammate | Test infrastructure setup (do this FIRST) |
-| `CLAUDE.md`, `ARCHITECTURE.md`, `README.md` | **Lead / Reviewer** | Documentation and review |
+| `CLAUDE.md`, `docs/*`, `README.md` | **Lead / Reviewer** | Documentation and review |
 
 **Rule: Never edit a file you don't own.** If you need a change in another file, describe the change needed and coordinate with the owner.
 
@@ -338,6 +341,6 @@ chrome.storage.local.get('rsvpSettings', (result) => {
 
 All agents should document their key decisions. When making a non-obvious design choice:
 1. Add a brief comment in the code explaining WHY (not what)
-2. If it's a significant architectural decision, note it for the Reviewer to capture in ARCHITECTURE.md
+2. If it's a significant architectural decision, note it for the Reviewer to capture in docs/ARCHITECTURE.md
 
-The Reviewer agent is responsible for maintaining ARCHITECTURE.md with a running log of key design decisions, trade-offs considered, and rationale.
+The Reviewer agent is responsible for maintaining docs/ARCHITECTURE.md with a running log of key design decisions, trade-offs considered, and rationale.

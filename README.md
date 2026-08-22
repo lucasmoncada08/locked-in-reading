@@ -2,7 +2,7 @@
 
 A Chrome extension for speed reading using RSVP (Rapid Serial Visual Presentation) with ORP (Optimal Recognition Point) highlighting.
 
-Select any text on a webpage, trigger the extension, and read the text one word at a time in a fullscreen overlay. Each word's optimal fixation character is highlighted in red and pinned to the center of the display, eliminating eye movement and enabling reading speeds of 300-1000+ WPM.
+Select any text on a webpage, trigger the extension, and read the text one word at a time in a fullscreen overlay. Each word's optimal fixation character is highlighted in red and pinned to the center of the display, eliminating eye movement and enabling reading speeds of 300-1000 WPM.
 
 ## Features
 

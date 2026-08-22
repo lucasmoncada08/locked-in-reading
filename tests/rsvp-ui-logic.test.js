@@ -214,3 +214,104 @@ describe('progress calculation', () => {
     expect(state.getProgress()).toBe(100);
   });
 });
+
+describe('sentence navigation', () => {
+  // "Hello world. The quick fox. Jumps over."
+  const SENTENCE_WORDS = ['Hello', 'world.', 'The', 'quick', 'fox.', 'Jumps', 'over.'];
+  let state;
+
+  beforeEach(() => {
+    state = createPlaybackState(SENTENCE_WORDS, { wpm: DEFAULT_WPM });
+  });
+
+  describe('nextSentence', () => {
+    it('jumps from first word to start of second sentence', () => {
+      state.nextSentence();
+      expect(state.getCurrentIndex()).toBe(2); // "The"
+    });
+
+    it('jumps from middle of first sentence to start of second', () => {
+      state.seekTo(1); // "world."
+      state.nextSentence();
+      expect(state.getCurrentIndex()).toBe(2); // "The"
+    });
+
+    it('jumps from second sentence to start of third', () => {
+      state.seekTo(2); // "The"
+      state.nextSentence();
+      expect(state.getCurrentIndex()).toBe(5); // "Jumps"
+    });
+
+    it('goes to last word when no more sentences ahead', () => {
+      state.seekTo(5); // "Jumps"
+      state.nextSentence();
+      expect(state.getCurrentIndex()).toBe(6); // "over." (last word)
+    });
+
+    it('pauses playback', () => {
+      state.togglePlayPause();
+      state.nextSentence();
+      expect(state.isPlaying()).toBe(false);
+    });
+  });
+
+  describe('prevSentence', () => {
+    it('goes to index 0 when in the first sentence', () => {
+      state.seekTo(1); // "world."
+      state.prevSentence();
+      expect(state.getCurrentIndex()).toBe(0);
+    });
+
+    it('jumps from second sentence back to start of first', () => {
+      state.seekTo(3); // "quick" (in second sentence)
+      state.prevSentence();
+      expect(state.getCurrentIndex()).toBe(0); // "Hello"
+    });
+
+    it('jumps from start of second sentence back to start of first', () => {
+      state.seekTo(2); // "The" (start of second sentence)
+      state.prevSentence();
+      expect(state.getCurrentIndex()).toBe(0); // "Hello"
+    });
+
+    it('jumps from third sentence back to start of second', () => {
+      state.seekTo(5); // "Jumps" (in third sentence)
+      state.prevSentence();
+      expect(state.getCurrentIndex()).toBe(2); // "The"
+    });
+
+    it('stays at 0 when already at the beginning', () => {
+      state.prevSentence();
+      expect(state.getCurrentIndex()).toBe(0);
+    });
+
+    it('pauses playback', () => {
+      state.seekTo(3);
+      state.togglePlayPause();
+      state.prevSentence();
+      expect(state.isPlaying()).toBe(false);
+    });
+  });
+
+  describe('edge cases', () => {
+    it('handles text with no sentence-ending punctuation', () => {
+      const noPunctState = createPlaybackState(['hello', 'world', 'foo'], { wpm: DEFAULT_WPM });
+      noPunctState.nextSentence();
+      expect(noPunctState.getCurrentIndex()).toBe(2); // last word
+    });
+
+    it('handles single word', () => {
+      const singleState = createPlaybackState(['hello.'], { wpm: DEFAULT_WPM });
+      singleState.nextSentence();
+      expect(singleState.getCurrentIndex()).toBe(0);
+    });
+
+    it('handles sentence ending with ! or ?', () => {
+      const mixedState = createPlaybackState(['Really?', 'Yes!', 'Ok.'], { wpm: DEFAULT_WPM });
+      mixedState.nextSentence();
+      expect(mixedState.getCurrentIndex()).toBe(1); // "Yes!"
+      mixedState.nextSentence();
+      expect(mixedState.getCurrentIndex()).toBe(2); // "Ok."
+    });
+  });
+});

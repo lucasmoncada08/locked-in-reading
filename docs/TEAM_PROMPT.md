@@ -26,7 +26,7 @@ claude
 ```
 Create an agent team with 4 teammates to build the Locked In Reading Chrome extension.
 Read CLAUDE.md for the full architecture, API contracts, coding standards, and testing standards.
-Read ARCHITECTURE.md for design decisions and rationale.
+Read docs/ARCHITECTURE.md for design decisions and rationale.
 
 This project follows TDD. Read the "Development Philosophy" and "Testing Standards" sections in CLAUDE.md carefully — they define when to use strict TDD vs spikes.
 
@@ -48,7 +48,7 @@ Teammate assignments:
    - Verify Integration wires everything correctly and the manifest is valid
    - Check that tests are meaningful (not just testing happy paths) and cover edge cases documented in CLAUDE.md Testing Standards
    - Report issues back to the lead with specific file:line references
-   - After all reviews pass, update ARCHITECTURE.md with any new design decisions that emerged during implementation
+   - After all reviews pass, update docs/ARCHITECTURE.md with any new design decisions that emerged during implementation
    - Write a brief README.md with: what the extension does, how to install it, how to use it, keyboard shortcuts, and how to run tests
 
 Coordination rules:
@@ -92,4 +92,4 @@ All tests must be green before any module is considered done.
 - If a teammate seems stuck, message them with specific guidance
 - Watch for the critical path: Integration sets up vitest -> Engine & UI write tests -> Implementation -> Reviewer checks
 - If a teammate says "done" but tests fail, send them back with the test output
-- After all teammates finish, run `npx vitest run` one final time, then do a manual test: load the extension in Chrome and run through the checklist in ARCHITECTURE.md
+- After all teammates finish, run `npx vitest run` one final time, then do a manual test: load the extension in Chrome and run through the checklist in docs/ARCHITECTURE.md
